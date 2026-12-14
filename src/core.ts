@@ -107,10 +107,49 @@ export function someWarnings(...allowList: [RegExp, string?][]): (error: string 
 	};
 }
 
-const zod = await import('zod/v4/core').catch(() => null);
+interface ZodIssueLike {
+	message: string;
+	path?: (PropertyKey | { key: PropertyKey })[];
+}
+
+interface ZodErrorLike {
+	issues: ZodIssueLike[];
+}
+
+/** Whether `error` is a Zod error, checked the same way Zod's own `instanceof $ZodError` is. */
+function isZodError(error: unknown): error is ZodErrorLike {
+	return (error as { _zod?: { traits?: Set<string> } } | null)?._zod?.traits?.has('$ZodError') ?? false;
+}
+
+/** Formats an issue path the same way as Zod's `toDotPath`. */
+function zodPath(path: NonNullable<ZodIssueLike['path']>): string {
+	const segments: string[] = [];
+	for (const entry of path) {
+		const segment = typeof entry == 'object' ? entry.key : entry;
+		if (typeof segment == 'number') segments.push(`[${segment}]`);
+		else if (typeof segment == 'symbol') segments.push(`[${JSON.stringify(String(segment))}]`);
+		else if (/[^\w$]/.test(segment)) segments.push(`[${JSON.stringify(segment)}]`);
+		else {
+			if (segments.length) segments.push('.');
+			segments.push(segment);
+		}
+	}
+	return segments.join('');
+}
+
+/** Formats a Zod error the same way as Zod's `prettifyError`. */
+function zodErrorText(error: ZodErrorLike): string {
+	const lines: string[] = [];
+	const issues = [...error.issues].sort((a, b) => (a.path ?? []).length - (b.path ?? []).length);
+	for (const issue of issues) {
+		lines.push(`✖ ${issue.message}`);
+		if (issue.path?.length) lines.push(`  → at ${zodPath(issue.path)}`);
+	}
+	return lines.join('\n');
+}
 
 export function errorText(error: unknown): string {
-	if (zod && error instanceof zod.$ZodError) return zod.prettifyError(error);
+	if (isZodError(error)) return zodErrorText(error);
 	if (error instanceof Error) return error.message;
 	return String(error);
 }
