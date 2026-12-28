@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-/* eslint-disable @typescript-eslint/only-throw-error */
+/* oxlint-disable typescript/only-throw-error */
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { styleText } from 'node:util';

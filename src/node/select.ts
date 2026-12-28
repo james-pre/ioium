@@ -103,7 +103,8 @@ function interactive<T>(
 		stdout.write(out.join('\n'));
 		const columns = stdout.columns || 80;
 		rows = out.reduce(
-			(total, line) => total + Math.max(1, Math.ceil([...stripVTControlCharacters(line)].length / columns)),
+			(total, line) =>
+				total + Math.max(1, Math.ceil(Array.from(stripVTControlCharacters(line)).length / columns)),
 			0
 		);
 	}

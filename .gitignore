@@ -7,5 +7,6 @@ tmp
 !.github
 !.vscode
 !.gitignore
+!.oxlintrc.json
 !.prettierignore
 *.tsbuildinfo
